@@ -86,6 +86,45 @@ describe('parsePdf', () => {
     ]);
   });
 
+  it('detects subheadings only slightly larger than the body text', async () => {
+    const pdf = await makePdf((doc) => {
+      doc.font('Helvetica-Bold').fontSize(30).text('Annual Report', 40, 40);
+      doc.fontSize(20).text('Larkspur Freight', 40, 80);
+      doc.fontSize(18).text('Financial results', 40, 130);
+      doc.fontSize(12.5).text('Revenue by region', 40, 165);
+      doc.font('Helvetica').fontSize(11).text(paragraphText(0, 3), 40, 185, { width: 500 });
+      doc.font('Helvetica-Bold').fontSize(12.5).text('Costs and profit', 40, 260);
+      doc.font('Helvetica').fontSize(11).text(paragraphText(3, 3), 40, 280, { width: 500 });
+    });
+    const { blocks } = await parsePdf(pdf, opts);
+    expect(blocks.filter((b) => b.kind === 'heading').map((b) => b.text)).toEqual([
+      'Annual Report',
+      'Larkspur Freight',
+      'Financial results',
+      'Revenue by region',
+      'Costs and profit',
+    ]);
+    expect(allText(blocks)).not.toMatch(/Revenue by region The supplier/);
+  });
+
+  it('reads a paragraph set in slightly larger type as a paragraph, not a heading', async () => {
+    const intro =
+      'Regional freight across the eastern, central and western United States and western Canada, with five hubs.';
+    const pdf = await makePdf((doc) => {
+      doc.font('Helvetica-Bold').fontSize(20).text('Larkspur Freight', 40, 40);
+      doc.font('Helvetica').fontSize(12).text(intro, 40, 80, { width: 300 });
+      doc.fontSize(11).text(paragraphText(0, 4), 40, 140, { width: 500 });
+      doc.font('Helvetica-Bold').fontSize(12).text('Costs and profit', 40, 230);
+      doc.font('Helvetica').fontSize(11).text(paragraphText(2, 4), 40, 250, { width: 500 });
+    });
+    const { blocks } = await parsePdf(pdf, opts);
+    expect(blocks.filter((b) => b.kind === 'heading').map((b) => b.text)).toEqual([
+      'Larkspur Freight',
+      'Costs and profit',
+    ]);
+    expect(blocks).toContainEqual(expect.objectContaining({ kind: 'paragraph', text: intro }));
+  });
+
   it('removes running headers, footers and page numbers', async () => {
     const pdf = await makePdf((doc) => {
       for (let p = 1; p <= 4; p++) {

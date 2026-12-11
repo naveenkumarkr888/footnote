@@ -512,10 +512,13 @@ export function computeStyle(lines: Line[]): BlockStyle {
       bodySize = size;
     }
   }
+  // Headings are a little larger than body text (Word's Heading 3 is 12pt
+  // over 11pt body) and set little text. A larger size carrying a lot of text
+  // is a second body size, such as an introduction, not a heading style.
   const headingSizes = [...weight.keys()]
-    .filter((s) => s >= bodySize * 1.15)
+    .filter((s) => s >= bodySize * 1.08 && weight.get(s)! <= best * 0.4)
     .sort((a, b) => b - a)
-    .slice(0, 3);
+    .slice(0, 5);
   return { bodySize, headingSizes };
 }
 
@@ -540,9 +543,40 @@ function headingLevel(line: Line, style: BlockStyle): number | null {
   return null;
 }
 
+/**
+ * Lines set in a heading size that are really a paragraph in larger type,
+ * such as an introduction: a run of closely spaced lines of that size that
+ * ends like a sentence, or is longer than any heading would be.
+ */
+function largeTypeParagraphLines(segments: Segment[], style: BlockStyle): Set<Line> {
+  const out = new Set<Line>();
+  const sizeKey = (l: Line) => Math.round(l.size * 2) / 2;
+  let run: Line[] = [];
+  const flush = () => {
+    const last = run[run.length - 1];
+    if (last && run.length >= 2 && (/[.;,]$/.test(lineText(last).trim()) || run.length > 4)) {
+      for (const l of run) out.add(l);
+    }
+    run = [];
+  };
+  for (const seg of segments) {
+    if (seg.kind !== 'line' || !style.headingSizes.includes(sizeKey(seg.line))) {
+      flush();
+      continue;
+    }
+    const prev = run[run.length - 1];
+    const gap = prev ? seg.line.y - prev.y : 0;
+    if (prev && (sizeKey(prev) !== sizeKey(seg.line) || gap <= 0 || gap > seg.line.size * 1.6)) flush();
+    run.push(seg.line);
+  }
+  flush();
+  return out;
+}
+
 /** Turn ordered segments (lines and tables) of one page into blocks. */
 export function segmentsToBlocks(segments: Segment[], style: BlockStyle): Block[] {
   const blocks: Block[] = [];
+  const prose = largeTypeParagraphLines(segments, style);
   let para: { lines: Line[]; kind: 'paragraph' | 'list-item' } | null = null;
 
   const flushPara = () => {
@@ -570,7 +604,7 @@ export function segmentsToBlocks(segments: Segment[], style: BlockStyle): Block[
       continue;
     }
     const line = seg.line;
-    const level = headingLevel(line, style);
+    const level = prose.has(line) ? null : headingLevel(line, style);
     if (level !== null) {
       flushPara();
       const text = lineText(line).trim();
