@@ -1,12 +1,6 @@
 import { Router } from 'express';
 import { eq } from 'drizzle-orm';
-import {
-  deleteAccountSchema,
-  loginSchema,
-  signupSchema,
-  type MeResponse,
-  type UserDTO,
-} from '@footnote/shared';
+import { deleteAccountSchema, loginSchema, signupSchema, type MeResponse, type UserDTO } from '@footnote/shared';
 import type { AppContext } from '../context';
 import { users } from '../db/schema';
 import { AppError } from '../http/errors';

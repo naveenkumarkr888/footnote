@@ -35,9 +35,7 @@ export class AppError extends Error {
       code: this.code,
       message: this.message,
       ...(this.options.details ? { details: this.options.details } : {}),
-      ...(this.options.retryAfterSeconds !== undefined
-        ? { retryAfterSeconds: this.options.retryAfterSeconds }
-        : {}),
+      ...(this.options.retryAfterSeconds !== undefined ? { retryAfterSeconds: this.options.retryAfterSeconds } : {}),
     };
   }
 }

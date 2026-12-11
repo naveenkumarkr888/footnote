@@ -1,11 +1,6 @@
 import { createHash } from 'node:crypto';
 import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm';
-import {
-  titleFromFilename,
-  type DocumentDetailDTO,
-  type DocumentDTO,
-  type UploadConflictMode,
-} from '@footnote/shared';
+import { titleFromFilename, type DocumentDetailDTO, type DocumentDTO, type UploadConflictMode } from '@footnote/shared';
 import type { AppContext } from '../context';
 import type { Tx } from '../db/client';
 import {
@@ -330,10 +325,7 @@ export async function deleteDocument(
           eq(messages.userId, userId),
           inArray(
             messages.id,
-            tx
-              .select({ id: messageSources.messageId })
-              .from(messageSources)
-              .where(eq(messageSources.documentId, id)),
+            tx.select({ id: messageSources.messageId }).from(messageSources).where(eq(messageSources.documentId, id)),
           ),
         ),
       )

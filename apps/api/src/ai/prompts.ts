@@ -38,10 +38,16 @@ export interface PromptSource {
 
 /** Strip anything that could close or forge our delimiter tags. */
 export function neutralizeTags(text: string): string {
-  return text.replace(/<\s*\/?\s*(sources?|conversation|question)\b[^>]*>/gi, (m) => m.replace(/</g, '(').replace(/>/g, ')'));
+  return text.replace(/<\s*\/?\s*(sources?|conversation|question)\b[^>]*>/gi, (m) =>
+    m.replace(/</g, '(').replace(/>/g, ')'),
+  );
 }
 
-const attr = (v: string) => neutralizeTags(v).replace(/"/g, "'").replace(/[\r\n]+/g, ' ').slice(0, 200);
+const attr = (v: string) =>
+  neutralizeTags(v)
+    .replace(/"/g, "'")
+    .replace(/[\r\n]+/g, ' ')
+    .slice(0, 200);
 
 export function pageLabel(start: number | null, end: number | null): string | null {
   if (start === null) return null;
@@ -121,7 +127,11 @@ export function buildPlannerMessages(input: {
   history: { question: string; answer: string }[];
   documentTitles: string[];
 }): ChatMessage[] {
-  const titles = input.documentTitles.slice(0, 40).map((t) => `- ${attr(t)}`).join('\n') || '- (none)';
+  const titles =
+    input.documentTitles
+      .slice(0, 40)
+      .map((t) => `- ${attr(t)}`)
+      .join('\n') || '- (none)';
   const history = input.history.length
     ? input.history
         .map((h) => `User: ${neutralizeTags(h.question)}\nAssistant: ${neutralizeTags(h.answer).slice(0, 400)}`)
@@ -171,7 +181,9 @@ export function buildSummaryMessages(input: {
   outline: string[];
   excerpts: { label: string; text: string }[];
 }): ChatMessage[] {
-  const outline = input.outline.length ? `Section headings:\n${input.outline.map((h) => `- ${attr(h)}`).join('\n')}\n\n` : '';
+  const outline = input.outline.length
+    ? `Section headings:\n${input.outline.map((h) => `- ${attr(h)}`).join('\n')}\n\n`
+    : '';
   const excerpts = input.excerpts.map((e) => `[${e.label}]\n${neutralizeTags(e.text)}`).join('\n\n');
   return [
     { role: 'system', content: SUMMARY_SYSTEM_PROMPT },

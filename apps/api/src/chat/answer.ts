@@ -99,7 +99,10 @@ export async function handleAsk(ctx: AppContext, req: Request, res: Response): P
   const { content: question } = validate(askSchema, req.body);
   const llm = ctx.ai.llm;
   if (!llm) {
-    throw new AppError('AI_UNAVAILABLE', 'Answering is unavailable because no AI provider is configured on the server.');
+    throw new AppError(
+      'AI_UNAVAILABLE',
+      'Answering is unavailable because no AI provider is configured on the server.',
+    );
   }
 
   const prep = await withTenant(ctx.db, user.id, async (tx) => {
@@ -131,7 +134,11 @@ export async function handleAsk(ctx: AppContext, req: Request, res: Response): P
   res.on('close', () => {
     if (!res.writableFinished) controller.abort();
   });
-  stream.send({ type: 'start', userMessage: toMessageDTO(prep.userMessage, new Map()), assistantMessageId: assistantId });
+  stream.send({
+    type: 'start',
+    userMessage: toMessageDTO(prep.userMessage, new Map()),
+    assistantMessageId: assistantId,
+  });
 
   const partial: PartialAnswer = { text: '', sources: [], sourceDocumentIds: [] };
   let draft: Draft;
@@ -159,7 +166,13 @@ export async function handleAsk(ctx: AppContext, req: Request, res: Response): P
       failure = userFacingError(err);
       if (err instanceof AiError) ctx.logger.warn({ err, kind: err.kind }, 'answer generation failed');
       else ctx.logger.error({ err }, 'answer generation failed');
-      draft = { status: 'error', content: failure.message, citations: [], sourceDocumentIds: partial.sourceDocumentIds, meta: {} };
+      draft = {
+        status: 'error',
+        content: failure.message,
+        citations: [],
+        sourceDocumentIds: partial.sourceDocumentIds,
+        meta: {},
+      };
     }
   }
   draft.meta.latencyMs = Date.now() - started;
@@ -363,7 +376,10 @@ export function userFacingError(err: unknown): AppError {
           { retryAfterSeconds: err.retryAfterSeconds },
         );
       case 'auth':
-        return new AppError('AI_UNAVAILABLE', 'The AI service rejected the server credentials. Please contact the site owner.');
+        return new AppError(
+          'AI_UNAVAILABLE',
+          'The AI service rejected the server credentials. Please contact the site owner.',
+        );
       case 'timeout':
         return new AppError('AI_UNAVAILABLE', 'The AI service took too long to respond. Please try again.');
       default:
@@ -420,7 +436,9 @@ async function persistAnswer(
       .returning();
     if (!row) throw new Error('message insert returned nothing');
     if (linked.length > 0) {
-      await tx.insert(messageSources).values(linked.map((documentId) => ({ messageId: assistantId, documentId, userId })));
+      await tx
+        .insert(messageSources)
+        .values(linked.map((documentId) => ({ messageId: assistantId, documentId, userId })));
     }
     await tx.update(conversations).set({ updatedAt: new Date() }).where(eq(conversations.id, conversationId));
     return toMessageDTO(row, await currentVersionsFor(tx, citations));

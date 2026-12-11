@@ -1,21 +1,16 @@
 import PDFDocument from 'pdfkit';
-import {
-  Document,
-  HeadingLevel,
-  Packer,
-  Paragraph,
-  Table,
-  TableCell,
-  TableRow,
-  TextRun,
-} from 'docx';
+import { Document, HeadingLevel, Packer, Paragraph, Table, TableCell, TableRow, TextRun } from 'docx';
 
 type PdfDoc = InstanceType<typeof PDFDocument>;
 
 /** Build a PDF in memory. Small margins so tests can place text freely without auto page breaks. */
 export function makePdf(draw: (doc: PdfDoc) => void): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: 'A4', margins: { top: 10, bottom: 10, left: 40, right: 40 }, autoFirstPage: true });
+    const doc = new PDFDocument({
+      size: 'A4',
+      margins: { top: 10, bottom: 10, left: 40, right: 40 },
+      autoFirstPage: true,
+    });
     const chunks: Buffer[] = [];
     doc.on('data', (c: Buffer) => chunks.push(c));
     doc.on('end', () => resolve(Buffer.concat(chunks)));

@@ -93,8 +93,7 @@ export function documentDisplayStatus(doc: DocumentDTO): DocumentDisplayStatus {
   if (latestIsCurrent) return { kind: 'ready' };
   const inFlight = latest.status === 'queued' || latest.status === 'processing';
   if (current) {
-    if (inFlight)
-      return { kind: 'updating', progress: latest.progress, nextVersion: latest.versionNumber };
+    if (inFlight) return { kind: 'updating', progress: latest.progress, nextVersion: latest.versionNumber };
     if (latest.status === 'failed')
       return { kind: 'update_failed', error: latest.error, failedVersion: latest.versionNumber };
     return { kind: 'ready' };

@@ -1,9 +1,5 @@
 import { Router } from 'express';
-import {
-  createConversationSchema,
-  updateConversationSchema,
-  type ConversationListResponse,
-} from '@footnote/shared';
+import { createConversationSchema, updateConversationSchema, type ConversationListResponse } from '@footnote/shared';
 import type { AppContext } from '../context';
 import { authUser } from '../auth/middleware';
 import { limiter } from '../http/middleware';

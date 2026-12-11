@@ -29,9 +29,7 @@ export class GroqLlm implements LlmClient {
 
   /** gpt-oss models reason before answering; keep effort low for latency and hide the reasoning text. */
   private reasoningParams(model: string) {
-    return /gpt-oss/i.test(model)
-      ? { reasoning_effort: this.opts.reasoningEffort, include_reasoning: false }
-      : {};
+    return /gpt-oss/i.test(model) ? { reasoning_effort: this.opts.reasoningEffort, include_reasoning: false } : {};
   }
 
   async complete(o: CompleteOptions): Promise<CompletionResult> {
@@ -159,10 +157,16 @@ export function normalizeGroqError(err: unknown): AiError {
     const body = JSON.stringify(err.error ?? {}).toLowerCase() + ' ' + String(err.message).toLowerCase();
     if (status === 429) return new AiError('rate_limited', 'The AI service is rate-limited', retryAfter(err.headers));
     if (status === 401 || status === 403) return new AiError('auth', 'The AI service rejected our API key');
-    if (status === 404 || body.includes('decommissioned') || body.includes('model_not_found') || body.includes('does not exist')) {
+    if (
+      status === 404 ||
+      body.includes('decommissioned') ||
+      body.includes('model_not_found') ||
+      body.includes('does not exist')
+    ) {
       return new AiError('unavailable', 'The configured AI model is not available');
     }
-    if (status === 400 || status === 413 || status === 422) return new AiError('bad_request', 'The AI request was rejected');
+    if (status === 400 || status === 413 || status === 422)
+      return new AiError('bad_request', 'The AI request was rejected');
     return new AiError('unavailable', `The AI service returned an error (${status})`);
   }
   return new AiError('unavailable', 'The AI service failed unexpectedly');

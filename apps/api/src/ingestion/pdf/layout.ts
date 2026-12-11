@@ -61,9 +61,7 @@ export const lineText = (l: Line) => l.cells.map((c) => c.text).join(' ');
 // ---------------------------------------------------------------------------
 
 export function groupLines(items: PItem[], page: number): Line[] {
-  const sorted = items
-    .filter((it) => it.text.trim().length > 0 && it.size > 0)
-    .sort((a, b) => a.y - b.y || a.x - b.x);
+  const sorted = items.filter((it) => it.text.trim().length > 0 && it.size > 0).sort((a, b) => a.y - b.y || a.x - b.x);
 
   const groups: { y: number; size: number; items: PItem[] }[] = [];
   for (const it of sorted) {
@@ -272,8 +270,18 @@ export function orderPageLines(page: PPage): Line[] {
   const flush = () => {
     if (band.length === 0) return;
     const mid = (gutter.x0 + gutter.x1) / 2;
-    out.push(...groupLines(band.filter((i) => i.x + i.w / 2 < mid), page.number));
-    out.push(...groupLines(band.filter((i) => i.x + i.w / 2 >= mid), page.number));
+    out.push(
+      ...groupLines(
+        band.filter((i) => i.x + i.w / 2 < mid),
+        page.number,
+      ),
+    );
+    out.push(
+      ...groupLines(
+        band.filter((i) => i.x + i.w / 2 >= mid),
+        page.number,
+      ),
+    );
     band = [];
   };
   // Re-associate items with their line to decide spanning vs columnar.
@@ -413,7 +421,12 @@ function runToTable(run: Line[]): string[][] | null {
   const wellFormed = rows.filter((r) => r.filter(Boolean).length >= 2).length;
   if (rows.length < 2 || wellFormed / rows.length < 0.6) return null;
   // Long prose "cells" mean this is text with odd spacing, not a table.
-  const avgCell = mean(rows.flat().filter(Boolean).map((c) => c.length));
+  const avgCell = mean(
+    rows
+      .flat()
+      .filter(Boolean)
+      .map((c) => c.length),
+  );
   if (avgCell > 90) return null;
   return rows;
 }
@@ -422,7 +435,8 @@ function runToTable(run: Line[]): string[][] | null {
 // Blocks
 // ---------------------------------------------------------------------------
 
-const LIST_RE = /^(\s*)([\u2022\u25E6\u25AA\u25AB\u25CF\u25CB\u25A0\u25A1\u2023\u2043\u2219\u00B7\-*\u2013]|\(?\d{1,3}[.)]|\(?[a-z][.)]|\(?[ivx]{1,5}[.)])\s+/i;
+const LIST_RE =
+  /^(\s*)([\u2022\u25E6\u25AA\u25AB\u25CF\u25CB\u25A0\u25A1\u2023\u2043\u2219\u00B7\-*\u2013]|\(?\d{1,3}[.)]|\(?[a-z][.)]|\(?[ivx]{1,5}[.)])\s+/i;
 const NUMBERED_HEADING_RE =
   /^((section|article|part|chapter|schedule|appendix|annex)\s+[\dA-Z]+[.:]?|\d{1,2}(\.\d{1,2}){0,3}\.?|[A-Z]\.|[IVX]{1,6}\.)\s+\S/i;
 
@@ -512,12 +526,7 @@ export function segmentsToBlocks(segments: Segment[], style: BlockStyle): Block[
       const text = lineText(line).trim();
       const last = blocks[blocks.length - 1];
       // Merge multi-line headings of the same style.
-      if (
-        last?.kind === 'heading' &&
-        last.level === level &&
-        prevLine &&
-        line.y - prevLine.y < line.size * 1.8
-      ) {
+      if (last?.kind === 'heading' && last.level === level && prevLine && line.y - prevLine.y < line.size * 1.8) {
         last.text = `${last.text} ${text}`;
       } else {
         blocks.push({ kind: 'heading', text, level, page: line.page });
@@ -561,7 +570,10 @@ const COMPOUND_PREFIXES = new Set(
 export function buildVocabulary(lines: Line[]): Set<string> {
   const vocab = new Set<string>();
   for (const l of lines) {
-    for (const w of lineText(l).toLowerCase().match(/[a-z]+(?:-[a-z]+)*/g) ?? []) vocab.add(w);
+    for (const w of lineText(l)
+      .toLowerCase()
+      .match(/[a-z]+(?:-[a-z]+)*/g) ?? [])
+      vocab.add(w);
   }
   return vocab;
 }
@@ -584,8 +596,7 @@ export function joinLines(lines: string[], vocab?: Set<string>): string {
       const right = /^([a-z]+)/.exec(line)?.[1] ?? '';
       const joined = left + right;
       const hyphenated = `${left}-${right}`;
-      const keepHyphen =
-        !vocab?.has(joined) && (COMPOUND_PREFIXES.has(left) || vocab?.has(hyphenated) === true);
+      const keepHyphen = !vocab?.has(joined) && (COMPOUND_PREFIXES.has(left) || vocab?.has(hyphenated) === true);
       out = keepHyphen ? out + line : out.slice(0, -1) + line;
     } else {
       out += ` ${line}`;

@@ -31,7 +31,11 @@ interface EmbeddingProfile {
 function profileFor(model: string): EmbeddingProfile {
   const m = model.toLowerCase();
   if (m.includes('bge') && m.includes('en')) {
-    return { pooling: 'cls', queryPrefix: 'Represent this sentence for searching relevant passages: ', documentPrefix: '' };
+    return {
+      pooling: 'cls',
+      queryPrefix: 'Represent this sentence for searching relevant passages: ',
+      documentPrefix: '',
+    };
   }
   if (m.includes('e5')) return { pooling: 'mean', queryPrefix: 'query: ', documentPrefix: 'passage: ' };
   if (m.includes('nomic')) {
@@ -66,7 +70,9 @@ export class LocalEmbedder implements Embedder {
   async warmup(): Promise<void> {
     const [v] = await this.run(['warm up'], 'high');
     if (v?.length !== this.dimensions) {
-      throw new Error(`Embedding model ${this.model} produces ${v?.length}-d vectors; the schema expects ${this.dimensions}`);
+      throw new Error(
+        `Embedding model ${this.model} produces ${v?.length}-d vectors; the schema expects ${this.dimensions}`,
+      );
     }
   }
 

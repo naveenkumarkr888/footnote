@@ -26,14 +26,23 @@ export async function runJob(ctx: AppContext, job: ClaimedJob, workerId: string)
     await completeJob(ctx.db, job.id);
     log.info({ ms: Date.now() - started }, 'job done');
   } catch (err) {
-    const permanent = err instanceof UnprocessableDocumentError || (err instanceof AiError && err.kind === 'bad_request');
-    const retryInSeconds = err instanceof AiError && err.kind === 'rate_limited' ? (err.retryAfterSeconds ?? 30) : undefined;
-    const retrying = await failJob(ctx.db, job, err instanceof Error ? err.message : String(err), { permanent, retryInSeconds });
+    const permanent =
+      err instanceof UnprocessableDocumentError || (err instanceof AiError && err.kind === 'bad_request');
+    const retryInSeconds =
+      err instanceof AiError && err.kind === 'rate_limited' ? (err.retryAfterSeconds ?? 30) : undefined;
+    const retrying = await failJob(ctx.db, job, err instanceof Error ? err.message : String(err), {
+      permanent,
+      retryInSeconds,
+    });
     if (permanent) log.info({ reason: (err as Error).message }, 'job rejected document');
     else log.warn({ err, retrying }, 'job failed');
     if (!retrying) {
       if (job.type === 'ingest') {
-        await markVersionFailed(ctx, job.versionId, err instanceof UnprocessableDocumentError ? err.message : GENERIC_FAILURE);
+        await markVersionFailed(
+          ctx,
+          job.versionId,
+          err instanceof UnprocessableDocumentError ? err.message : GENERIC_FAILURE,
+        );
       } else {
         await setSummary(ctx, job.versionId, { summaryStatus: 'failed' });
       }
@@ -88,9 +97,12 @@ export function startWorker(ctx: AppContext): WorkerHandle {
   };
 
   const loops = Array.from({ length: ctx.config.WORKER_CONCURRENCY }, () => loop());
-  const maintenance = setInterval(() => {
-    purgeExpiredSessions(ctx.db).catch((err) => log.warn({ err }, 'session purge failed'));
-  }, 60 * 60 * 1000);
+  const maintenance = setInterval(
+    () => {
+      purgeExpiredSessions(ctx.db).catch((err) => log.warn({ err }, 'session purge failed'));
+    },
+    60 * 60 * 1000,
+  );
   log.info({ concurrency: ctx.config.WORKER_CONCURRENCY }, 'worker started');
 
   return {

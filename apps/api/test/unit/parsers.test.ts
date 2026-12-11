@@ -52,13 +52,30 @@ describe('parsePlainText', () => {
       '```',
     ].join('\n');
     const { blocks } = parsePlainText(Buffer.from(md), 'md');
-    expect(blocks.map((b) => b.kind)).toEqual(['heading', 'paragraph', 'heading', 'table', 'list-item', 'list-item', 'paragraph']);
-    expect(blocks[3]).toMatchObject({ rows: [['Service', 'Port'], ['API', '4000'], ['Web', '3000']] });
+    expect(blocks.map((b) => b.kind)).toEqual([
+      'heading',
+      'paragraph',
+      'heading',
+      'table',
+      'list-item',
+      'list-item',
+      'paragraph',
+    ]);
+    expect(blocks[3]).toMatchObject({
+      rows: [
+        ['Service', 'Port'],
+        ['API', '4000'],
+        ['Web', '3000'],
+      ],
+    });
     expect(blocks[6]).toMatchObject({ text: 'systemctl restart footnote' });
   });
 
   it('joins wrapped lines into paragraphs in plain text', () => {
-    const { blocks } = parsePlainText(Buffer.from('First line of a paragraph\ncontinues here.\n\nSecond paragraph.'), 'txt');
+    const { blocks } = parsePlainText(
+      Buffer.from('First line of a paragraph\ncontinues here.\n\nSecond paragraph.'),
+      'txt',
+    );
     expect(blocks).toEqual([
       { kind: 'paragraph', text: 'First line of a paragraph continues here.', page: null },
       { kind: 'paragraph', text: 'Second paragraph.', page: null },
@@ -67,14 +84,18 @@ describe('parsePlainText', () => {
 
   it('decodes UTF-8 with BOM, UTF-16 and falls back to Windows-1252', () => {
     expect(decodeText(Buffer.from('\uFEFFcaf\u00E9', 'utf8'))).toBe('caf\u00E9');
-    expect(decodeText(Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('na\u00EFve', 'utf16le')]))).toBe('na\u00EFve');
+    expect(decodeText(Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('na\u00EFve', 'utf16le')]))).toBe(
+      'na\u00EFve',
+    );
     expect(decodeText(Buffer.from([0x63, 0x61, 0x66, 0xe9]))).toBe('caf\u00E9'); // latin-1 \u00E9
   });
 });
 
 describe('parseCsv', () => {
   it('produces a summary and a table with the header row first', () => {
-    const { blocks } = parseCsv(Buffer.from('name,role,start\nAda,Engineer,2024-01-02\n"Lin, Grace",Manager,2023-05-06\n'));
+    const { blocks } = parseCsv(
+      Buffer.from('name,role,start\nAda,Engineer,2024-01-02\n"Lin, Grace",Manager,2023-05-06\n'),
+    );
     expect(blocks[0]).toMatchObject({ kind: 'paragraph' });
     expect((blocks[0] as { text: string }).text).toContain('2 data rows and 3 columns: name, role, start');
     expect(blocks[1]).toMatchObject({

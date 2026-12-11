@@ -46,7 +46,11 @@ export function chunkBlocks(blocks: Block[], opts: ChunkOptions = DEFAULT_CHUNK_
   let buf: Piece[] = [];
   let bufTokens = 0;
 
-  const currentPath = () => headings.map((h) => h.text.slice(0, 80)).join(PATH_SEPARATOR).slice(0, 240) || null;
+  const currentPath = () =>
+    headings
+      .map((h) => h.text.slice(0, 80))
+      .join(PATH_SEPARATOR)
+      .slice(0, 240) || null;
 
   const push = (p: Omit<Piece, 'path'>) => {
     buf.push({ ...p, path: currentPath() });
@@ -82,7 +86,14 @@ export function chunkBlocks(blocks: Block[], opts: ChunkOptions = DEFAULT_CHUNK_
     if (withOverlap && last && last.kind === 'prose' && opts.overlapTokens > 0) {
       const tail = tailSentences(last.text, opts.overlapTokens);
       if (tail && tail !== last.text) {
-        push({ kind: 'prose', text: tail, tokens: estimateTokens(tail), pageStart: last.pageEnd, pageEnd: last.pageEnd, overlap: true });
+        push({
+          kind: 'prose',
+          text: tail,
+          tokens: estimateTokens(tail),
+          pageStart: last.pageEnd,
+          pageEnd: last.pageEnd,
+          overlap: true,
+        });
       }
     }
   };

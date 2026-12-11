@@ -62,7 +62,10 @@ describe('auth', () => {
 
   it('logs in with the right password only, with a generic error message', async () => {
     const { email, password } = await signUp(app);
-    const wrong = await request(app).post('/auth/login').set('Origin', ORIGIN).send({ email, password: 'nope-nope-nope' });
+    const wrong = await request(app)
+      .post('/auth/login')
+      .set('Origin', ORIGIN)
+      .send({ email, password: 'nope-nope-nope' });
     expect(wrong.status).toBe(401);
     expect(wrong.body.error.message).toBe('Incorrect email or password');
 

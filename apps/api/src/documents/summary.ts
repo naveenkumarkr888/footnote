@@ -42,7 +42,12 @@ export async function summarizeVersion(ctx: AppContext, versionId: string): Prom
   }
 
   const rows = await ctx.db
-    .select({ content: chunks.content, headingPath: chunks.headingPath, pageStart: chunks.pageStart, pageEnd: chunks.pageEnd })
+    .select({
+      content: chunks.content,
+      headingPath: chunks.headingPath,
+      pageStart: chunks.pageStart,
+      pageEnd: chunks.pageEnd,
+    })
     .from(chunks)
     .where(eq(chunks.versionId, versionId))
     .orderBy(asc(chunks.chunkIndex));

@@ -14,13 +14,15 @@ const LIGATURES: Record<string, string> = {
  * zero-width characters and control codes, and collapse runs of spaces.
  */
 export function cleanText(input: string): string {
-  return input
-    .replace(/[\uFB00-\uFB06]/g, (c) => LIGATURES[c] ?? c)
-    .replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g, ' ')
-    .replace(/[\u00AD\u200B-\u200D\u2060\uFEFF]/g, '')
-    // eslint-disable-next-line no-control-regex -- stripping control codes is the point
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
-    .replace(/[ \t]+/g, ' ');
+  return (
+    input
+      .replace(/[\uFB00-\uFB06]/g, (c) => LIGATURES[c] ?? c)
+      .replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g, ' ')
+      .replace(/[\u00AD\u200B-\u200D\u2060\uFEFF]/g, '')
+      // eslint-disable-next-line no-control-regex -- stripping control codes is the point
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+      .replace(/[ \t]+/g, ' ')
+  );
 }
 
 /** Trim and collapse all whitespace, including newlines, into single spaces. */

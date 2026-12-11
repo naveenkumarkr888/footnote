@@ -97,10 +97,7 @@ export function setSessionCookie(
   res.cookie(sessionCookieName(config), token, cookieOptions(config));
 }
 
-export function clearSessionCookie(
-  res: Response,
-  config: Pick<Config, 'COOKIE_SECURE' | 'SESSION_TTL_DAYS'>,
-): void {
+export function clearSessionCookie(res: Response, config: Pick<Config, 'COOKIE_SECURE' | 'SESSION_TTL_DAYS'>): void {
   const { maxAge: _maxAge, ...opts } = cookieOptions(config);
   res.clearCookie(sessionCookieName(config), opts);
 }

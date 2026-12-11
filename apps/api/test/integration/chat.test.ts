@@ -63,7 +63,11 @@ async function ask(agent: Agent, conversationId: string, content: string) {
     .parse(text as never);
   const raw = String(res.body);
   if (!String(res.headers['content-type']).startsWith('text/event-stream')) {
-    return { status: res.status, events: [] as ChatStreamEvent[], json: JSON.parse(raw) as { error: { code: string } } };
+    return {
+      status: res.status,
+      events: [] as ChatStreamEvent[],
+      json: JSON.parse(raw) as { error: { code: string } },
+    };
   }
   const events = raw
     .split('\n\n')
@@ -271,7 +275,7 @@ describe('chat', () => {
     expect(sources && sources.type === 'sources' && sources.sources.every((s) => s.documentId === recipes)).toBe(true);
   });
 
-  it("keeps conversations and documents private to their owner", async () => {
+  it('keeps conversations and documents private to their owner', async () => {
     const a = await userWithHandbook();
     const conv = await newConversation(a.agent);
     await ask(a.agent, conv, 'What is the notice period?');
@@ -284,7 +288,10 @@ describe('chat', () => {
     expect(intrude.status).toBe(404);
     expect(intrude.json?.error.code).toBe('NOT_FOUND');
 
-    const scoped = await b.agent.post('/conversations').set('Origin', ORIGIN).send({ documentIds: [a.documentId] });
+    const scoped = await b.agent
+      .post('/conversations')
+      .set('Origin', ORIGIN)
+      .send({ documentIds: [a.documentId] });
     expect(scoped.status).toBe(400);
 
     // B's own questions never retrieve A's passages.

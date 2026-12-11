@@ -124,7 +124,8 @@ export function verifyAnswer(raw: string, sources: { n: number; text: string }[]
       status: 'unverified',
       content: text,
       cited,
-      notice: "This answer doesn't cite any passage from your documents, so it can't be checked. Don't rely on it without verifying.",
+      notice:
+        "This answer doesn't cite any passage from your documents, so it can't be checked. Don't rely on it without verifying.",
     };
   }
 

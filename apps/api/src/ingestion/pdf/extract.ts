@@ -1,11 +1,6 @@
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import {
-  getDocument,
-  InvalidPDFException,
-  PasswordException,
-  Util,
-} from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { getDocument, InvalidPDFException, PasswordException, Util } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import type { PItem, PPage } from './layout';
 import { UnprocessableDocumentError } from '../types';
 
@@ -49,14 +44,14 @@ export async function extractPdfPages(
     await loadingTask.destroy().catch(() => {});
     const name = (err as { name?: string })?.name;
     if (err instanceof PasswordException || name === 'PasswordException') {
-      throw new UnprocessableDocumentError(
-        'This PDF is password-protected. Remove the password and upload it again.',
-      );
+      throw new UnprocessableDocumentError('This PDF is password-protected. Remove the password and upload it again.');
     }
     if (err instanceof InvalidPDFException || name === 'InvalidPDFException') {
       throw new UnprocessableDocumentError("This file couldn't be read as a PDF. It may be damaged.");
     }
-    throw new UnprocessableDocumentError("This PDF couldn't be opened. It may be damaged or use an unsupported feature.");
+    throw new UnprocessableDocumentError(
+      "This PDF couldn't be opened. It may be damaged or use an unsupported feature.",
+    );
   }
 
   try {

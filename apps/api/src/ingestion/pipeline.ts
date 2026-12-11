@@ -70,11 +70,7 @@ export async function ingestVersion(ctx: AppContext, versionId: string): Promise
     // Same lock order as uploads and deletes (document, then version), so they can't deadlock.
     const [doc] = await tx.select().from(documents).where(eq(documents.id, row.documentId)).for('update');
     if (!doc) return; // deleted while processing
-    const [version] = await tx
-      .select()
-      .from(documentVersions)
-      .where(eq(documentVersions.id, versionId))
-      .for('update');
+    const [version] = await tx.select().from(documentVersions).where(eq(documentVersions.id, versionId)).for('update');
     if (!version || version.status === 'ready' || version.status === 'superseded') return;
 
     // Idempotent: a re-run after a crash replaces any partial rows.

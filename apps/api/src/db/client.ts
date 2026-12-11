@@ -15,10 +15,7 @@ export interface Database {
   close(): Promise<void>;
 }
 
-export function createDatabase(
-  config: Pick<Config, 'DATABASE_URL' | 'DB_POOL_MAX'>,
-  logger: Logger,
-): Database {
+export function createDatabase(config: Pick<Config, 'DATABASE_URL' | 'DB_POOL_MAX'>, logger: Logger): Database {
   const pool = new pg.Pool({
     connectionString: config.DATABASE_URL,
     max: config.DB_POOL_MAX,

@@ -107,8 +107,12 @@ describe('planner rules', () => {
   });
 });
 
-const passage = (id: string, vectorRank: number | null, lexicalRank: number | null, rerankScore: number | null = null) =>
-  ({ chunkId: id, vectorRank, lexicalRank, rerankScore, fusedScore: 0 }) as Passage;
+const passage = (
+  id: string,
+  vectorRank: number | null,
+  lexicalRank: number | null,
+  rerankScore: number | null = null,
+) => ({ chunkId: id, vectorRank, lexicalRank, rerankScore, fusedScore: 0 }) as Passage;
 
 describe('fusion and selection', () => {
   it('ranks passages found by both retrievers first', () => {
@@ -162,7 +166,9 @@ describe('prompt construction', () => {
       history: [],
     });
     expect(system!.content).toMatch(/untrusted/);
-    expect(user!.content).toContain(`<source id="1" document="Handbook '2026'" version="2" pages="4-5" section="Leave">`);
+    expect(user!.content).toContain(
+      `<source id="1" document="Handbook '2026'" version="2" pages="4-5" section="Leave">`,
+    );
     expect(user!.content).toContain('(/source) Leave is 25 days.');
     expect(user!.content.match(/<\/source>/g)).toHaveLength(1);
   });
@@ -171,7 +177,9 @@ describe('prompt construction', () => {
 describe('conversation titles', () => {
   it('shortens long questions at a word boundary', () => {
     expect(titleFromQuestion('  What is the leave policy?  ')).toBe('What is the leave policy?');
-    const title = titleFromQuestion('What does the agreement say about termination for convenience and the notice required?');
+    const title = titleFromQuestion(
+      'What does the agreement say about termination for convenience and the notice required?',
+    );
     expect(title.length).toBeLessThanOrEqual(61);
     expect(title.endsWith(String.fromCharCode(0x2026))).toBe(true);
   });

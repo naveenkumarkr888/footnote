@@ -75,8 +75,13 @@ describe('parsePdf', () => {
   });
 
   it('reads a two-column page column by column', async () => {
-    const left = Array.from({ length: 4 }, (_, i) => `Left column paragraph ${i + 1}. ${paragraphText(i, 2)}`).join(' ');
-    const right = Array.from({ length: 4 }, (_, i) => `Right column paragraph ${i + 1}. ${paragraphText(i + 3, 2)}`).join(' ');
+    const left = Array.from({ length: 4 }, (_, i) => `Left column paragraph ${i + 1}. ${paragraphText(i, 2)}`).join(
+      ' ',
+    );
+    const right = Array.from(
+      { length: 4 },
+      (_, i) => `Right column paragraph ${i + 1}. ${paragraphText(i + 3, 2)}`,
+    ).join(' ');
     const pdf = await makePdf((doc) => {
       doc.fontSize(16).text('Quarterly Market Review', 40, 50, { width: 515 });
       doc.fontSize(10).text(left, 40, 90, { width: 245, align: 'justify' });

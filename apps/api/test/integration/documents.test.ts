@@ -130,9 +130,14 @@ describe('documents', () => {
 
     const clash = await upload(agent, text('# Handbook v2\n\nBadges are optional.'), 'handbook.TXT');
     expect(clash.status).toBe(409);
-    expect(clash.body.error).toMatchObject({ code: 'DOCUMENT_EXISTS', details: { documentId: firstId, title: 'Handbook' } });
+    expect(clash.body.error).toMatchObject({
+      code: 'DOCUMENT_EXISTS',
+      details: { documentId: firstId, title: 'Handbook' },
+    });
 
-    const both = await upload(agent, text('# Another handbook\n\nDifferent team.'), 'Handbook.txt', { onConflict: 'keep_both' });
+    const both = await upload(agent, text('# Another handbook\n\nDifferent team.'), 'Handbook.txt', {
+      onConflict: 'keep_both',
+    });
     expect(both.status).toBe(201);
     expect(doc(both).title).toBe('Handbook (2)');
 
@@ -144,16 +149,26 @@ describe('documents', () => {
     expect(doc(version).latestVersion.versionNumber).toBe(2);
     expect(doc(version).currentVersion?.versionNumber).toBe(1);
 
-    const rename = await agent.patch(`/documents/${doc(both).id}`).set('Origin', ORIGIN).send({ title: 'HANDBOOK' });
+    const rename = await agent
+      .patch(`/documents/${doc(both).id}`)
+      .set('Origin', ORIGIN)
+      .send({ title: 'HANDBOOK' });
     expect(rename.status).toBe(409);
-    const renamed = await agent.patch(`/documents/${doc(both).id}`).set('Origin', ORIGIN).send({ title: 'Team handbook' });
+    const renamed = await agent
+      .patch(`/documents/${doc(both).id}`)
+      .set('Origin', ORIGIN)
+      .send({ title: 'Team handbook' });
     expect(renamed.status).toBe(200);
     expect(doc(renamed).title).toBe('Team handbook');
   });
 
   it('switches to a new version atomically and purges the old one', async () => {
     const { agent } = await signUp(app);
-    const v1 = await upload(agent, text('# Leave policy\n\nEmployees receive 20 days of annual leave each year.'), 'Leave.txt');
+    const v1 = await upload(
+      agent,
+      text('# Leave policy\n\nEmployees receive 20 days of annual leave each year.'),
+      'Leave.txt',
+    );
     const id = doc(v1).id;
     await drainJobs(t.ctx);
 
@@ -240,7 +255,11 @@ describe('documents', () => {
 
   it('deletes a document completely and redacts answers that drew on it', async () => {
     const { agent, user } = await signUp(app);
-    const res = await upload(agent, text('# Salaries\n\nThe engineering budget for 2026 is 1.2 million.'), 'Budget.txt');
+    const res = await upload(
+      agent,
+      text('# Salaries\n\nThe engineering budget for 2026 is 1.2 million.'),
+      'Budget.txt',
+    );
     const id = doc(res).id;
     await drainJobs(t.ctx);
     const versionIds = (await t.ctx.db.select().from(documentVersions).where(eq(documentVersions.documentId, id))).map(
@@ -248,10 +267,19 @@ describe('documents', () => {
     );
 
     // A chat that used the document (written directly: the chat API is tested separately).
-    const [conv] = await t.ctx.db.insert(conversations).values({ userId: user.id, documentIds: [id] }).returning();
+    const [conv] = await t.ctx.db
+      .insert(conversations)
+      .values({ userId: user.id, documentIds: [id] })
+      .returning();
     const [question] = await t.ctx.db
       .insert(messages)
-      .values({ conversationId: conv!.id, userId: user.id, role: 'user', content: 'What is the budget?', status: 'complete' })
+      .values({
+        conversationId: conv!.id,
+        userId: user.id,
+        role: 'user',
+        content: 'What is the budget?',
+        status: 'complete',
+      })
       .returning();
     const [answer] = await t.ctx.db
       .insert(messages)
@@ -286,7 +314,10 @@ describe('documents', () => {
     expect(await t.ctx.db.select().from(documentVersions).where(eq(documentVersions.documentId, id))).toHaveLength(0);
     expect(await t.ctx.db.select().from(chunks).where(eq(chunks.documentId, id))).toHaveLength(0);
     expect(
-      await t.ctx.db.select({ v: documentFiles.versionId }).from(documentFiles).where(inArray(documentFiles.versionId, versionIds)),
+      await t.ctx.db
+        .select({ v: documentFiles.versionId })
+        .from(documentFiles)
+        .where(inArray(documentFiles.versionId, versionIds)),
     ).toHaveLength(0);
     expect(await t.ctx.db.select().from(jobs).where(inArray(jobs.versionId, versionIds))).toHaveLength(0);
 
@@ -330,13 +361,9 @@ describe('documents', () => {
     expect(doc(same).id).not.toBe(id);
 
     // Row-level security: an unfiltered query in B's scope sees only B's rows.
-    const seenByB = await withTenant(t.ctx.db, b.user.id, (tx) =>
-      tx.select({ userId: chunks.userId }).from(chunks),
-    );
+    const seenByB = await withTenant(t.ctx.db, b.user.id, (tx) => tx.select({ userId: chunks.userId }).from(chunks));
     expect(seenByB.every((r) => r.userId === b.user.id)).toBe(true);
-    const seenByA = await withTenant(t.ctx.db, a.user.id, (tx) =>
-      tx.select({ userId: chunks.userId }).from(chunks),
-    );
+    const seenByA = await withTenant(t.ctx.db, a.user.id, (tx) => tx.select({ userId: chunks.userId }).from(chunks));
     expect(seenByA.length).toBeGreaterThan(0);
     expect(seenByA.every((r) => r.userId === a.user.id)).toBe(true);
 

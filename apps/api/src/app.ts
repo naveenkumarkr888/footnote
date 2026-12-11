@@ -6,13 +6,7 @@ import { sql } from 'drizzle-orm';
 import type { AppContext } from './context';
 import { authRouter } from './auth/routes';
 import { requireAuth } from './auth/middleware';
-import {
-  errorHandler,
-  limiter,
-  notFoundHandler,
-  originCheck,
-  requestId,
-} from './http/middleware';
+import { errorHandler, limiter, notFoundHandler, originCheck, requestId } from './http/middleware';
 
 export interface RouteModules {
   /** Mounted behind requireAuth at /documents. */

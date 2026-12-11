@@ -70,7 +70,11 @@ export function parsePlainText(buffer: Buffer, flavor: 'txt' | 'md'): ParsedDocu
       if (TABLE_ROW.test(line)) {
         flushPara();
         if (TABLE_SEPARATOR.test(line)) continue;
-        const cells = line.trim().replace(/^\|/, '').replace(/\|$/, '').split(/(?<!\\)\|/);
+        const cells = line
+          .trim()
+          .replace(/^\|/, '')
+          .replace(/\|$/, '')
+          .split(/(?<!\\)\|/);
         (table ??= []).push(cells.map((c) => squash(c.replace(/\\\|/g, '|'))));
         continue;
       }

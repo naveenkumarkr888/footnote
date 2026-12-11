@@ -36,5 +36,8 @@ export async function warmupAi(ai: AiServices, logger: Logger): Promise<void> {
   const started = Date.now();
   await ai.embedder.warmup();
   await ai.reranker?.warmup();
-  logger.info({ ms: Date.now() - started, embedder: ai.embedder.model, reranker: ai.reranker?.model ?? null }, 'models ready');
+  logger.info(
+    { ms: Date.now() - started, embedder: ai.embedder.model, reranker: ai.reranker?.model ?? null },
+    'models ready',
+  );
 }

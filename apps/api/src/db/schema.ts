@@ -37,13 +37,7 @@ const tsvector = customType<{ data: string }>({
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () => timestamp('updated_at', { withTimezone: true }).notNull().defaultNow();
 
-export const versionStatus = pgEnum('version_status', [
-  'queued',
-  'processing',
-  'ready',
-  'failed',
-  'superseded',
-]);
+export const versionStatus = pgEnum('version_status', ['queued', 'processing', 'ready', 'failed', 'superseded']);
 export const summaryStatus = pgEnum('summary_status', ['pending', 'ready', 'failed', 'skipped']);
 export const messageRole = pgEnum('message_role', ['user', 'assistant']);
 export const messageStatus = pgEnum('message_status', [
@@ -98,10 +92,9 @@ export const documents = pgTable(
      * The only version that retrieval may read from. Swapped atomically, in the
      * same transaction that purges the previous version's chunks.
      */
-    currentVersionId: uuid('current_version_id').references(
-      (): AnyPgColumn => documentVersions.id,
-      { onDelete: 'set null' },
-    ),
+    currentVersionId: uuid('current_version_id').references((): AnyPgColumn => documentVersions.id, {
+      onDelete: 'set null',
+    }),
     latestVersionNumber: integer('latest_version_number').notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -181,9 +174,7 @@ export const chunks = pgTable(
     embedding: vector('embedding', { dimensions: 384 }).notNull(),
     tsv: tsvector('tsv')
       .notNull()
-      .generatedAlwaysAs(
-        sql`to_tsvector('english', coalesce(heading_path, '') || ' ' || content)`,
-      ),
+      .generatedAlwaysAs(sql`to_tsvector('english', coalesce(heading_path, '') || ' ' || content)`),
   },
   (t) => [
     index('chunks_version_id_idx').on(t.versionId, t.chunkIndex),
@@ -273,10 +264,7 @@ export const messageSources = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
   },
-  (t) => [
-    primaryKey({ columns: [t.messageId, t.documentId] }),
-    index('message_sources_document_idx').on(t.documentId),
-  ],
+  (t) => [primaryKey({ columns: [t.messageId, t.documentId] }), index('message_sources_document_idx').on(t.documentId)],
 );
 
 /** Durable background jobs (ingestion, summaries), claimed with FOR UPDATE SKIP LOCKED. */
@@ -302,10 +290,7 @@ export const jobs = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [
-    index('jobs_claim_idx').on(t.status, t.runAt),
-    index('jobs_version_idx').on(t.versionId),
-  ],
+  (t) => [index('jobs_claim_idx').on(t.status, t.runAt), index('jobs_version_idx').on(t.versionId)],
 );
 
 export type UserRow = typeof users.$inferSelect;
