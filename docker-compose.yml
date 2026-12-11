@@ -1,0 +1,60 @@
+# One command to run everything locally:
+#   cp .env.example .env   # then set GROQ_API_KEY
+#   docker compose up --build
+# Then open http://localhost:3000
+name: footnote
+
+services:
+  db:
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_USER: footnote
+      POSTGRES_PASSWORD: footnote
+      POSTGRES_DB: footnote
+    ports:
+      - '5433:5432'
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U footnote -d footnote']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://footnote:footnote@db:5432/footnote
+      # Read from .env. Without it the app runs, but answering questions is disabled.
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      APP_ORIGIN: http://localhost:3000
+      # Local HTTP only; in production cookies are Secure.
+      COOKIE_SECURE: 'false'
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:4000/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 10s
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      API_INTERNAL_URL: http://api:4000
+    ports:
+      - '3000:3000'
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  db-data:
