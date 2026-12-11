@@ -152,7 +152,7 @@ export function DocumentDetail({ id }: { id: string }) {
           <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             <p className="flex items-center gap-2 font-medium">
               <AlertTriangle className="size-4" aria-hidden />
-              Some content may be missing from answers
+              Before you rely on this document
             </p>
             <ul className="mt-1.5 list-disc space-y-1 pl-10">
               {current.warnings.map((w) => (
