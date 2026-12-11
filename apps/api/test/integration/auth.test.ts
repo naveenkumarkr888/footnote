@@ -85,6 +85,12 @@ describe('auth', () => {
     expect((await agent.get('/auth/me')).status).toBe(401);
   });
 
+  it('clears the cookie when the session is no longer valid', async () => {
+    const res = await request(app).get('/auth/me').set('Cookie', 'footnote_session=not-a-real-token');
+    expect(res.status).toBe(401);
+    expect(String(res.headers['set-cookie'])).toMatch(/footnote_session=;.*Expires=Thu, 01 Jan 1970/);
+  });
+
   it('blocks state-changing requests from another origin (CSRF)', async () => {
     const { email, password } = await signUp(app);
     const res = await request(app).post('/auth/login').set('Origin', 'https://evil.example').send({ email, password });
