@@ -57,6 +57,35 @@ describe('parsePdf', () => {
     expect(table!.rows[2]).toEqual(['B2', 'Annual maintenance', '90']);
   });
 
+  it('keeps columns apart when a wrapped header leaves only a narrow gap between them', async () => {
+    // Common in financial reports: right-aligned figures under bold headers that wrap onto
+    // two lines. "Shipments" and "On-time delivery" end up a few points apart, while every
+    // data row shows a wide gap between those two columns.
+    const widths = [104, 88, 88, 92];
+    const align = ['left', 'right', 'right', 'right'] as const;
+    const pdf = await makePdf((doc) => {
+      const row = (cells: string[], y: number, font: string) => {
+        doc.font(font).fontSize(10);
+        let x = 40;
+        cells.forEach((cell, i) => {
+          doc.text(cell, x + 4, y + 4, { width: widths[i]! - 8, align: align[i] });
+          x += widths[i]!;
+        });
+      };
+      row(['Hub', 'Shipments (thousands)', 'On-time delivery', 'Average dwell (hours)'], 80, 'Helvetica-Bold');
+      row(['Allentown, PA', '512', '95.8%', '6.1'], 111, 'Helvetica');
+      row(['Reno, NV', '391', '92.2%', '8.6'], 131, 'Helvetica');
+      row(['Calgary, AB', '315', '94.6%', '6.8'], 151, 'Helvetica');
+    });
+    const [table] = tables((await parsePdf(pdf, opts)).blocks);
+    expect(table!.rows).toEqual([
+      ['Hub', 'Shipments (thousands)', 'On-time delivery', 'Average dwell (hours)'],
+      ['Allentown, PA', '512', '95.8%', '6.1'],
+      ['Reno, NV', '391', '92.2%', '8.6'],
+      ['Calgary, AB', '315', '94.6%', '6.8'],
+    ]);
+  });
+
   it('removes running headers, footers and page numbers', async () => {
     const pdf = await makePdf((doc) => {
       for (let p = 1; p <= 4; p++) {

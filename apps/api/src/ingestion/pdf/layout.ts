@@ -32,12 +32,23 @@ export interface PPage {
   offAxisText: string[];
 }
 
+/** One text fragment of a cell, as the PDF drew it. */
+export interface CellPart {
+  x0: number;
+  x1: number;
+  text: string;
+  /** A space separates it from the previous part of the same cell. */
+  spaceBefore: boolean;
+}
+
 export interface Cell {
   x0: number;
   x1: number;
   text: string;
   /** Horizontal gap to the previous cell on the line (0 for the first). */
   gapBefore: number;
+  /** The fragments the cell was built from, left to right. Table detection uses them to split a cell that bridges two columns. */
+  parts?: CellPart[];
 }
 
 export interface Line {
@@ -128,17 +139,19 @@ export function buildCells(items: PItem[]): Cell[] {
   for (const it of sorted) {
     // Some PDFs draw text twice, slightly offset, to fake bold. Skip the copy.
     if (prev && prev.text === it.text && Math.abs(prev.x - it.x) < 1.5) continue;
+    const part = { x0: it.x, x1: it.x + it.w, text: it.text, spaceBefore: false };
     if (!cur) {
-      cur = { x0: it.x, x1: it.x + it.w, text: it.text, gapBefore: 0 };
+      cur = { x0: it.x, x1: it.x + it.w, text: it.text, gapBefore: 0, parts: [part] };
     } else {
       const gap: number = it.x - cur.x1;
       if (gap > CELL_GAP_EM * it.size) {
         cells.push(finishCell(cur));
-        cur = { x0: it.x, x1: it.x + it.w, text: it.text, gapBefore: gap };
+        cur = { x0: it.x, x1: it.x + it.w, text: it.text, gapBefore: gap, parts: [part] };
       } else {
         const needsSpace = gap > SPACE_GAP_EM * it.size && !/\s$/.test(cur.text) && !/^\s/.test(it.text);
         cur.text += (needsSpace ? ' ' : '') + it.text;
         cur.x1 = Math.max(cur.x1, it.x + it.w);
+        cur.parts!.push({ ...part, spaceBefore: needsSpace });
       }
     }
     prev = it;
@@ -366,6 +379,8 @@ export function detectTables(lines: Line[]): Segment[] {
   return out;
 }
 
+const partsOf = (c: Cell): CellPart[] => c.parts ?? [{ x0: c.x0, x1: c.x1, text: c.text, spaceBefore: false }];
+
 function runToTable(run: Line[]): string[][] | null {
   const rowLines = run.filter((l) => l.cells.length >= 2);
   if (rowLines.length < 2) return null;
@@ -374,42 +389,77 @@ function runToTable(run: Line[]): string[][] | null {
   const minX = Math.min(...cells.map((c) => c.x0));
   const maxX = Math.max(...cells.map((c) => c.x1));
   const size = median(run.map((l) => l.size));
-  const bins = new Uint16Array(Math.ceil(maxX - minX) + 2);
-  for (const c of cells) {
-    const a = Math.max(0, Math.floor(c.x0 - minX));
-    const b = Math.min(bins.length - 1, Math.ceil(c.x1 - minX));
+  const minGap = Math.max(3, size * 0.4);
+
+  // Column boundaries are gaps in the combined horizontal coverage of all cells.
+  // A cell can bridge a gap without covering it: in a wrapped header, two
+  // right-aligned titles can sit closer than the cell-split threshold
+  // ("Shipments On-time delivery") although every data row shows the gap.
+  // So coverage is counted per fragment: `solid` where text is, `bridged`
+  // where a cell spans a wide gap between its own fragments. A gap that only
+  // a few lines bridge, never with text, is still a boundary.
+  const solid = new Uint16Array(Math.ceil(maxX - minX) + 2);
+  const bridged = new Uint16Array(solid.length);
+  const mark = (bins: Uint16Array, x0: number, x1: number) => {
+    const a = Math.max(0, Math.floor(x0 - minX));
+    const b = Math.min(bins.length - 1, Math.ceil(x1 - minX));
     for (let x = a; x < b; x++) bins[x]!++;
+  };
+  for (const c of cells) {
+    const parts = partsOf(c);
+    parts.forEach((p, i) => {
+      mark(solid, p.x0, p.x1);
+      const prev = parts[i - 1];
+      if (prev && p.x0 > prev.x1) mark(p.x0 - prev.x1 >= minGap ? bridged : solid, prev.x1, p.x0);
+    });
   }
+  const maxBridged = Math.floor(run.length / 4);
   const separators: number[] = [];
   let runStart = -1;
-  for (let x = 0; x < bins.length; x++) {
-    if (bins[x] === 0) {
+  for (let x = 0; x < solid.length; x++) {
+    if (solid[x] === 0 && bridged[x]! <= maxBridged) {
       if (runStart < 0) runStart = x;
     } else if (runStart >= 0) {
-      if (x - runStart >= Math.max(3, size * 0.4) && runStart > 0) separators.push(minX + (runStart + x) / 2);
+      if (x - runStart >= minGap && runStart > 0) separators.push(minX + (runStart + x) / 2);
       runStart = -1;
     }
   }
   const nCols = separators.length + 1;
   if (nCols < 2 || nCols > 30) return null;
 
-  const colOf = (c: Cell) => {
-    const center = (c.x0 + c.x1) / 2;
+  const colOf = (p: CellPart) => {
+    const center = (p.x0 + p.x1) / 2;
     let k = 0;
     while (k < separators.length && center > separators[k]!) k++;
     return k;
   };
 
-  const rows: string[][] = [];
-  for (const line of run) {
+  const lineRows = run.map((line) => {
     const row = new Array<string>(nCols).fill('');
     for (const c of line.cells) {
-      const k = colOf(c);
-      row[k] = row[k] ? `${row[k]} ${c.text}` : c.text;
+      partsOf(c).forEach((p, i) => {
+        const k = colOf(p);
+        const space = row[k] && (i === 0 || p.spaceBefore) ? ' ' : '';
+        row[k] += space + p.text;
+      });
     }
+    return row.map((text) => cleanText(text).replace(/\s+/g, ' ').trim());
+  });
+
+  // Distance between the first lines of consecutive rows. A line set closer
+  // than that, with an empty first column, is wrapped text of the row above
+  // (for example a header that wraps onto a second line).
+  const rowStartGaps: number[] = [];
+  for (let n = 1; n < run.length; n++) if (lineRows[n]![0]) rowStartGaps.push(run[n]!.y - run[n - 1]!.y);
+  const pitch = median(rowStartGaps);
+
+  const rows: string[][] = [];
+  run.forEach((line, n) => {
+    const row = lineRows[n]!;
     const filled = row.filter(Boolean).length;
-    if (line.cells.length === 1 && rows.length > 0 && row[0] === '') {
-      // Wrapped text inside a cell: append to the row above.
+    const tight = n > 0 && pitch > 0 && line.y - run[n - 1]!.y < pitch * 0.8;
+    if (rows.length > 0 && row[0] === '' && (line.cells.length === 1 || tight)) {
+      // Wrapped text inside cells: append to the row above.
       const above = rows[rows.length - 1]!;
       row.forEach((text, k) => {
         if (text) above[k] = above[k] ? `${above[k]} ${text}` : text;
@@ -417,7 +467,7 @@ function runToTable(run: Line[]): string[][] | null {
     } else if (filled > 0) {
       rows.push(row);
     }
-  }
+  });
   const wellFormed = rows.filter((r) => r.filter(Boolean).length >= 2).length;
   if (rows.length < 2 || wellFormed / rows.length < 0.6) return null;
   // Long prose "cells" mean this is text with odd spacing, not a table.
