@@ -35,5 +35,4 @@ apps/api/test/fixtures/generated/
 playwright-report/
 test-results/
 
-# the take-home brief itself is not part of the product
-ViralLens_Take-Home__Chat_With_Your_Documents.pdf
+
