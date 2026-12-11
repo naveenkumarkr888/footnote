@@ -26,7 +26,7 @@ describe('chunkBlocks', () => {
     const blocks: Block[] = [
       { kind: 'heading', text: 'Employee Handbook', level: 1, page: 1 },
       { kind: 'heading', text: 'Leave', level: 2, page: 2 },
-      { kind: 'paragraph', text: 'Employees receive 25 days of paid leave per year.', page: 2 },
+      { kind: 'paragraph', text: `Employees receive 25 days of paid leave per year. ${paragraphText(2, 2)}`, page: 2 },
       { kind: 'heading', text: 'Expenses', level: 2, page: 3 },
       { kind: 'paragraph', text: paragraphText(0, 4), page: 3 },
       { kind: 'paragraph', text: paragraphText(1, 4), page: 4 },
@@ -37,6 +37,22 @@ describe('chunkBlocks', () => {
     const expenses = chunks.filter((c) => c.headingPath === 'Employee Handbook > Expenses');
     expect(expenses.length).toBeGreaterThan(0);
     expect(expenses[expenses.length - 1]!.pageEnd).toBe(4);
+  });
+
+  it('labels a chunk that spans several short sections with their common parent', () => {
+    const chunks = chunkBlocks(
+      [
+        { kind: 'heading', text: 'Benefits', level: 1, page: 1 },
+        { kind: 'heading', text: 'Leave', level: 2, page: 1 },
+        { kind: 'paragraph', text: 'Employees receive 25 days of leave.', page: 1 },
+        { kind: 'heading', text: 'Overtime', level: 2, page: 1 },
+        { kind: 'paragraph', text: 'Overtime needs approval from a manager.', page: 1 },
+      ],
+      opts,
+    );
+    expect(chunks).toHaveLength(1);
+    expect(chunks[0]!.headingPath).toBe('Benefits');
+    expect(chunks[0]!.content).toContain('### Overtime');
   });
 
   it('splits long tables by rows and repeats the header row in every part', () => {

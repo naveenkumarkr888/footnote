@@ -228,6 +228,10 @@ export interface MessageMeta {
   completionTokens?: number;
   searchedDocumentCount?: number;
   queryType?: string;
+  /** The user message this answers (pairs turns even if two questions overlap). */
+  replyTo?: string;
+  /** User-facing caveat shown with the answer. */
+  notice?: string;
 }
 
 export const messages = pgTable(

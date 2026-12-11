@@ -46,7 +46,7 @@ export function chunkBlocks(blocks: Block[], opts: ChunkOptions = DEFAULT_CHUNK_
   let buf: Piece[] = [];
   let bufTokens = 0;
 
-  const currentPath = () => headings.map((h) => h.text.slice(0, 80)).join(' > ').slice(0, 240) || null;
+  const currentPath = () => headings.map((h) => h.text.slice(0, 80)).join(PATH_SEPARATOR).slice(0, 240) || null;
 
   const push = (p: Omit<Piece, 'path'>) => {
     buf.push({ ...p, path: currentPath() });
@@ -64,12 +64,13 @@ export function chunkBlocks(blocks: Block[], opts: ChunkOptions = DEFAULT_CHUNK_
     const content = render(buf);
     if (content.replace(/[\W_]+/g, '').length >= 8) {
       const pages = buf.flatMap((p) => [p.pageStart, p.pageEnd]).filter((n): n is number => n !== null);
-      // The section the content belongs to: the path at the first non-heading piece.
-      const anchor = real.find((p) => p.kind !== 'heading') ?? real[0]!;
+      // Label the chunk with the section its content belongs to. When short sections share
+      // a chunk, use their common parent, so a citation never names the wrong section.
+      const body = real.filter((p) => p.kind !== 'heading');
       chunks.push({
         index: chunks.length,
         content,
-        headingPath: anchor.path,
+        headingPath: commonPath((body.length > 0 ? body : real).map((p) => p.path)),
         pageStart: pages.length ? Math.min(...pages) : null,
         pageEnd: pages.length ? Math.max(...pages) : null,
         tokenCount: estimateTokens(content),
@@ -149,7 +150,8 @@ export function chunkBlocks(blocks: Block[], opts: ChunkOptions = DEFAULT_CHUNK_
   for (const block of blocks) {
     switch (block.kind) {
       case 'heading': {
-        if (bufTokens >= opts.targetTokens * 0.4) flush(false);
+        // Start a new chunk at each heading unless the current one is still tiny.
+        if (bufTokens >= opts.targetTokens * 0.25) flush(false);
         if (buf.every((p) => p.overlap)) {
           buf = [];
           bufTokens = 0;
@@ -173,6 +175,22 @@ export function chunkBlocks(blocks: Block[], opts: ChunkOptions = DEFAULT_CHUNK_
   }
   flush(false);
   return chunks;
+}
+
+const PATH_SEPARATOR = ' > ';
+
+/** Deepest heading path shared by all pieces, or null when they share none. */
+export function commonPath(paths: (string | null)[]): string | null {
+  if (paths.length === 0) return null;
+  const split = paths.map((p) => (p ? p.split(PATH_SEPARATOR) : []));
+  const first = split[0]!;
+  let depth = first.length;
+  for (const segments of split.slice(1)) {
+    let i = 0;
+    while (i < depth && i < segments.length && segments[i] === first[i]) i++;
+    depth = i;
+  }
+  return depth > 0 ? first.slice(0, depth).join(PATH_SEPARATOR) : null;
 }
 
 function render(pieces: Piece[]): string {

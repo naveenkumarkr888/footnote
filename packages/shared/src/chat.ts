@@ -82,6 +82,8 @@ export interface MessageDTO {
   content: string;
   status: MessageStatus;
   citations: CitationDTO[];
+  /** Why an answer needs care, e.g. figures that don't appear in the cited passages. */
+  notice: string | null;
   createdAt: string;
 }
 
