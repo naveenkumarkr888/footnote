@@ -190,7 +190,7 @@ The costs: files sit in the database, which is fine at 25 MB per file and 500 MB
 
 **Embedder and reranker on the API's CPU.** Document text doesn't go to an embeddings provider. There's no per-token cost and no second vendor that can go down.
 
-The costs: about 1 GB of RAM, CPU-bound indexing, and English-focused models. A priority lock lets a question jump ahead of indexing, so chat stays responsive while a long PDF is processed.
+The costs: memory (on Railway the API runs at about 250 MB, within a 1 GB machine), CPU-bound indexing, and English-focused models. A priority lock lets a question jump ahead of indexing, so chat stays responsive while a long PDF is processed.
 
 **Groq's `gpt-oss-120b` for answers, `gpt-oss-20b` for the rest.** Both are current production models; Groq has deprecated the Llama 3 models. They stream fast. If the 120b model is rate-limited, unavailable or times out, Footnote retries with the 20b. Reasoning effort is set to low, for speed. Model names are settings, not code.
 

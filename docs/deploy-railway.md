@@ -54,14 +54,15 @@ Migrations run automatically at startup (`MIGRATE_ON_START=true`, guarded by an 
    | `API_INTERNAL_URL`        | `http://${{api.RAILWAY_PRIVATE_DOMAIN}}:4000` |
    | `PORT`                    | `3000`                                        |
 
-3. **Settings → Networking → Generate Domain** (port 3000). Copy the URL into the API's `APP_ORIGIN`.
+3. **Settings → Networking → Generate Domain** (port 3000). Copy the URL into the API's `APP_ORIGIN`. You can edit the generated name, but every Railway user shares `up.railway.app`, so common names are often taken.
 4. **Settings → Deploy → Healthcheck Path:** `/login`.
 
 ## 4. Check it
 
 - API logs should show `database migrations applied`, `api listening` and `models ready`.
 - Open the web domain, create an account, upload a document, and ask a question about it.
-- `APP_ORIGIN` must match the browser's address exactly (scheme and host, no trailing slash). Otherwise every form submission fails the origin check.
+- `APP_ORIGIN` is the browser's address: scheme and host, no trailing slash. Requests through the web app pass the origin check even when it's wrong, because the API also accepts the address the browser used. Set it anyway, so the allowed origin is explicit.
+- Push a commit to `main`: both services should start a deployment. If neither does, Railway's GitHub app can't see the repository. Reconnect the repository in the service's **Settings → Source**, which asks you to install the app.
 
 ## Optional
 
@@ -69,5 +70,5 @@ Migrations run automatically at startup (`MIGRATE_ON_START=true`, guarded by an 
   - api: `apps/api/**`, `packages/shared/**`, `package-lock.json`
   - web: `apps/web/**`, `packages/shared/**`, `package-lock.json`
 - **Separate worker:** to scale ingestion separately from HTTP, deploy the API image a second time with `PROCESS_ROLE=worker`, and set `PROCESS_ROLE=api` on `api`. The job queue lives in Postgres, so no other change is needed.
-- **Resources:** the API holds two small ONNX models in memory. Plan for about 1 GB of RAM; ingestion of long PDFs is CPU-bound.
+- **Resources:** the API holds two small ONNX models in memory. On a 1 GB, 2 vCPU machine it runs at about 250 MB. Indexing long PDFs is CPU-bound. The image preloads jemalloc: with glibc's allocator, the API kept the memory that each model batch freed and reached 0.9 GB.
 - **Tuning:** see `.env.example` for limits (upload size, documents and storage per user) and model choices.
