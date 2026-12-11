@@ -2,7 +2,7 @@
 
 Upload your documents and ask questions about them. Every answer cites the passages it came from. When the documents don't contain the answer, Footnote says so instead of guessing. It only reads the latest version of each document, and a deleted document leaves nothing behind.
 
-**Live:** <https://web-production-7add181e.up.railway.app>. Create an account, then upload a document or use the files in [docs/samples](docs/samples).
+**Live:** <https://footnote-app.up.railway.app>. Create an account, then upload a document or use the files in [docs/samples](docs/samples).
 
 - [Run it](#run-it)
 - [How it works](#how-it-works)
