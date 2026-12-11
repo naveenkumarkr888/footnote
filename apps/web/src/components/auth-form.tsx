@@ -34,9 +34,9 @@ export function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         method: 'POST',
         json: Object.fromEntries(form.entries()),
       });
+      // App pages are static shells that load data from the API, so no server refresh is needed.
       queryClient.clear();
       router.replace(safeNext(params.get('next')));
-      router.refresh();
     } catch (err) {
       if (err instanceof ApiError) {
         setFields(err.fields);
