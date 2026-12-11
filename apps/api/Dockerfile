@@ -53,10 +53,20 @@ RUN rm -rf node_modules apps/*/node_modules packages/*/node_modules \
 
 # ---- runtime
 FROM ${NODE_IMAGE}
+# jemalloc instead of glibc's malloc. ONNX Runtime frees its working memory
+# after every batch, but glibc kept the freed memory in per-thread pools, so
+# the API grew to 700+ MB on a 1 GB machine. jemalloc gives it back.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends libjemalloc2 \
+  && rm -rf /var/lib/apt/lists/* \
+  && ln -s "$(dpkg -L libjemalloc2 | grep 'libjemalloc\.so\.2$')" /usr/local/lib/libjemalloc.so.2
 ENV NODE_ENV=production \
     PORT=4000 \
     MODELS_DIR=/app/models \
-    MODELS_ALLOW_DOWNLOAD=false
+    MODELS_ALLOW_DOWNLOAD=false \
+    LD_PRELOAD=/usr/local/lib/libjemalloc.so.2
+# A preload that fails is only a warning at run time, so check it here.
+RUN node -e "process.exit(require('node:fs').readFileSync('/proc/self/maps', 'utf8').includes('libjemalloc') ? 0 : 1)"
 WORKDIR /app/apps/api
 COPY --from=prod-deps /app/node_modules /app/node_modules
 COPY --from=prod-deps /app/apps/api/node_modules ./node_modules
