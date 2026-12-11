@@ -49,6 +49,14 @@ const attr = (v: string) =>
     .replace(/[\r\n]+/g, ' ')
     .slice(0, 200);
 
+/**
+ * Repeated after the question, where the model reads it last: in long
+ * summaries and lists it otherwise tends to drop the markers, and an
+ * uncited answer can't be verified.
+ */
+export const CITATION_REMINDER =
+  'Answer from the sources only, and cite every claim, including each item of a list or summary, with its source number in square brackets, like [1].';
+
 export function pageLabel(start: number | null, end: number | null): string | null {
   if (start === null) return null;
   return end !== null && end !== start ? `${start}-${end}` : String(start);
@@ -91,7 +99,7 @@ export function buildAnswerMessages(input: {
     { role: 'system', content: ANSWER_SYSTEM_PROMPT },
     {
       role: 'user',
-      content: `<sources>\n${sources}\n</sources>\n\n${history}<question>\n${neutralizeTags(input.question)}${interpreted}\n</question>`,
+      content: `<sources>\n${sources}\n</sources>\n\n${history}<question>\n${neutralizeTags(input.question)}${interpreted}\n</question>\n\n${CITATION_REMINDER}`,
     },
   ];
 }

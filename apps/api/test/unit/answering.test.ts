@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cleanCitations, figuresIn, SentinelGate, verifyAnswer } from '../../src/chat/verify';
 import { chitchatKind, looksLikeOverview } from '../../src/chat/planner';
 import { fuse, sampleIndexes, selectContext, type Passage } from '../../src/retrieval/search';
-import { ANSWER_SYSTEM_PROMPT, buildAnswerMessages, neutralizeTags } from '../../src/ai/prompts';
+import { ANSWER_SYSTEM_PROMPT, buildAnswerMessages, CITATION_REMINDER, neutralizeTags } from '../../src/ai/prompts';
 import { titleFromQuestion } from '../../src/chat/conversations';
 
 const sources = [
@@ -182,6 +182,8 @@ describe('prompt construction', () => {
     );
     expect(user!.content).toContain('(/source) Leave is 25 days.');
     expect(user!.content.match(/<\/source>/g)).toHaveLength(1);
+    // The citation rule is repeated last, after the question.
+    expect(user!.content.endsWith(`</question>\n\n${CITATION_REMINDER}`)).toBe(true);
   });
 
   it('tells the model not to pass on text aimed at AI as fact, and how to write markers', () => {
