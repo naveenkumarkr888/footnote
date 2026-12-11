@@ -1,0 +1,23 @@
+# Keep the build context small, and secrets out of it.
+.git
+.github
+.vscode
+.idea
+docs
+
+.env
+.env.*
+!.env.example
+
+**/node_modules
+**/.next
+**/dist
+**/.models
+**/coverage
+**/*.tsbuildinfo
+**/next-env.d.ts
+**/*.log
+
+apps/api/test
+apps/web/test
+*.pdf
