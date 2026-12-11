@@ -16,7 +16,7 @@
     "db:migrate": "npm run db:migrate -w @footnote/api",
     "build": "npm run build -w @footnote/api && npm run build -w @footnote/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "lint": "eslint .",
+    "lint": "eslint . && npm run lint -w @footnote/web",
     "test": "npm run test --workspaces --if-present",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
