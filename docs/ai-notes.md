@@ -2,7 +2,7 @@
 
 Footnote was built with Claude Code, following the rules in [CLAUDE.md](../CLAUDE.md). The [README](../README.md#ai-setup-and-one-place-the-ai-was-wrong) tells the main story: citations in brackets the AI never expected. This page lists the other cases, grouped by what caught them.
 
-Most of these mistakes share one cause. The AI wrote code, and the tests for it, from its own idea of how something behaves. Checking against the real thing caught them: current documentation, real PDFs, the real model API, a real browser.
+Most of these mistakes share one cause. The AI wrote code, and the tests for it, from its own idea of how something behaves. Checking against the real thing caught them: current documentation, real PDFs, the real model API, a real browser, the real server.
 
 ## Caught by reading current documentation
 
@@ -107,3 +107,14 @@ Both fixes come with tests built from generated PDFs that reproduce the layout.
 - **Caught by:** writing the Compose file.
 - **Fix:** an empty variable now means "not set", so the default applies.
 - **Test:** [config.test.ts](../apps/api/test/unit/config.test.ts).
+
+## Caught on the live deployment
+
+**Model batches that ran the API out of memory** (commits `1d94d5a` and `604fce1`).
+
+- The AI sized the embedding and reranking batches at 16 without measuring memory on the machine they would run on. Railway's machine has 1 GB.
+- **Caught by:** the walkthrough against the live site. The API was killed partway through an answer, and the web app returned 502 for about a minute. The page showed "Can't reach the server" with a Retry button, as it should. Railway's memory graph showed the API at 1.0 GB.
+- **First fix:** batches of 4, and ONNX Runtime's memory arena off, because the arena keeps the biggest batch's memory for good. In the production image limited to 1 GB, a probe of the two models went from being killed to a peak of about 430 MB.
+- **Test:** [local-models.test.ts](../apps/api/test/unit/local-models.test.ts) pins both settings.
+- **The probe was too narrow.** The next live run passed, but Railway still showed the API at 0.92 to 0.96 GB, even when idle, and the report took 14 s to index instead of 4.5 s. The probe had measured the models on their own. The whole API under the same limits reached 700 to 786 MB. ONNX Runtime freed its memory after each batch, but glibc's malloc held on to it.
+- **Second fix:** the API image preloads jemalloc, and its build fails if jemalloc isn't loaded. On Railway, the full walkthrough now keeps the API at 0.21 to 0.26 GB, and the report is indexed in 2.2 s.
