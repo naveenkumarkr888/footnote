@@ -1,17 +1,18 @@
-import { and, count, eq, ne, sql } from 'drizzle-orm';
+import { count, eq, sql } from 'drizzle-orm';
 import type { UsageDTO } from '@footnote/shared';
 import type { AppContext } from '../context';
 import type { Tx } from '../db/client';
-import { documents, documentVersions } from '../db/schema';
+import { documentFiles, documents, documentVersions } from '../db/schema';
 import { withTenant } from '../db/tenant';
 
-/** Storage counts every version that still has its file (superseded versions are purged). */
+/** Storage counts the original files still stored (a superseded version's file is purged). */
 export async function usageInTx(tx: Tx, userId: string): Promise<{ documentCount: number; storageBytes: number }> {
   const [docs] = await tx.select({ n: count() }).from(documents).where(eq(documents.userId, userId));
   const [bytes] = await tx
     .select({ total: sql<number>`coalesce(sum(${documentVersions.sizeBytes}), 0)::float8` })
     .from(documentVersions)
-    .where(and(eq(documentVersions.userId, userId), ne(documentVersions.status, 'superseded')));
+    .innerJoin(documentFiles, eq(documentFiles.versionId, documentVersions.id))
+    .where(eq(documentVersions.userId, userId));
   return { documentCount: docs?.n ?? 0, storageBytes: Number(bytes?.total ?? 0) };
 }
 

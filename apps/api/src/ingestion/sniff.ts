@@ -8,6 +8,11 @@ export const MIME_TYPES: Record<FileType, string> = {
   csv: 'text/csv',
 };
 
+export function fileTypeFromMime(mimeType: string): FileType | null {
+  const entry = Object.entries(MIME_TYPES).find(([, mime]) => mime === mimeType);
+  return entry ? (entry[0] as FileType) : null;
+}
+
 export type SniffResult = { ok: true; fileType: FileType; mimeType: string } | { ok: false; message: string };
 
 /**

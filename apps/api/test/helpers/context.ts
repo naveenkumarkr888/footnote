@@ -26,6 +26,7 @@ export function createTestContext(env: Record<string, string> = {}, reranker: Re
     COOKIE_SECURE: 'false',
     APP_ORIGIN: 'http://localhost:3000',
     GROQ_API_KEY: 'test-key',
+    SIGNUP_RATE_LIMIT_PER_HOUR: '10000',
     ...env,
   });
   const logger = createLogger(config);

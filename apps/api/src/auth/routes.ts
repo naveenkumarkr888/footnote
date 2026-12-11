@@ -37,7 +37,7 @@ export function authRouter(ctx: AppContext): Router {
   const signupLimit = limiter({
     keyPrefix: 'signup',
     windowMs: 60 * 60 * 1000,
-    limit: 10,
+    limit: ctx.config.SIGNUP_RATE_LIMIT_PER_HOUR,
     message: 'Too many sign-up attempts from this network. Please try again later.',
   });
   const loginLimit = limiter({

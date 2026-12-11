@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "documents_user_title_uq" ON "documents" USING btree ("user_id",lower(title));

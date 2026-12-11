@@ -65,6 +65,7 @@ const schema = z.object({
 
   CHAT_RATE_LIMIT_PER_MINUTE: int(20, 1, 10_000),
   UPLOAD_RATE_LIMIT_PER_HOUR: int(120, 1, 100_000),
+  SIGNUP_RATE_LIMIT_PER_HOUR: int(10, 1, 100_000),
 
   /** Passages handed to the model per question. Fewer = cheaper and more focused. */
   CONTEXT_CHUNKS: int(6, 1, 20),

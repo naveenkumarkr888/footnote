@@ -106,7 +106,11 @@ export const documents = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index('documents_user_id_idx').on(t.userId, t.updatedAt)],
+  (t) => [
+    index('documents_user_id_idx').on(t.userId, t.updatedAt),
+    // Titles are unique per user, ignoring case: uploads use the title to detect "new version of X?".
+    uniqueIndex('documents_user_title_uq').on(t.userId, sql`lower(title)`),
+  ],
 );
 
 export const documentVersions = pgTable(
