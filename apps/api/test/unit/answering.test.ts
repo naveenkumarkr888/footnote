@@ -20,6 +20,12 @@ describe('citations', () => {
   it('normalizes "[1, 2]" to "[1][2]"', () => {
     expect(cleanCitations('Both apply [1, 2].', 2).text).toBe('Both apply [1][2].');
   });
+
+  it('reads the fullwidth brackets gpt-oss models write, such as 【1】 or 【2†L3-L5】', () => {
+    const r = cleanCitations('Leave is 25 days【1】. Notice is 90 days 【2†L3-L5】【7】.', 2);
+    expect(r.text).toBe('Leave is 25 days[1]. Notice is 90 days [2].');
+    expect(r.cited).toEqual([1, 2]);
+  });
 });
 
 describe('figures', () => {
@@ -33,6 +39,11 @@ describe('verifyAnswer', () => {
   it('accepts a cited answer whose figures appear in the cited passages', () => {
     const v = verifyAnswer('You get 25 days of leave [1].', sources, 'How much leave?');
     expect(v).toMatchObject({ status: 'answered', cited: [1], notice: null });
+  });
+
+  it('accepts an answer cited with fullwidth brackets', () => {
+    const v = verifyAnswer('You get 25 days of leave【1】.', sources, 'How much leave?');
+    expect(v).toMatchObject({ status: 'answered', cited: [1], content: 'You get 25 days of leave[1].' });
   });
 
   it('treats the sentinel as not found', () => {

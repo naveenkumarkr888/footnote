@@ -1,11 +1,14 @@
+import { normalizeCitationMarkers } from '@footnote/shared';
+
 /**
  * Turn [n] citation markers into Markdown links with a private "#cite-n"
  * target, which the Markdown renderer draws as citation chips. Only numbers
  * that point at a known source become chips; anything else stays as text.
- * Markers inside inline code or code blocks are left alone.
+ * Markers inside inline code or code blocks are left alone. Other bracket
+ * styles a model may stream (such as fullwidth brackets) are read as [n].
  */
 export function linkCitations(markdown: string, validNumbers: Set<number>): string {
-  const parts = markdown.split(/(```[\s\S]*?```|`[^`\n]*`)/g);
+  const parts = normalizeCitationMarkers(markdown).split(/(```[\s\S]*?```|`[^`\n]*`)/g);
   return parts
     .map((part, i) => {
       if (i % 2 === 1) return part; // code

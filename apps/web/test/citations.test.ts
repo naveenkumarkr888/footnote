@@ -21,6 +21,11 @@ describe('linkCitations', () => {
 
   it('ignores a marker that is still being streamed', () => {
     expect(linkCitations('The limit is [1', valid)).toBe('The limit is [1');
+    expect(linkCitations('The limit is 【1', valid)).toBe('The limit is 【1');
+  });
+
+  it('reads the fullwidth brackets some models write while streaming', () => {
+    expect(linkCitations('Leave is 25 days【1】【2†L3-L5】.', valid)).toBe('Leave is 25 days[1](#cite-1)[2](#cite-2).');
   });
 });
 

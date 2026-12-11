@@ -192,6 +192,17 @@ describe('chat', () => {
     expect(message.citations.map((c) => c.n)).toEqual([1]);
   });
 
+  it('reads citations written in the fullwidth brackets gpt-oss models use', async () => {
+    const u = await userWithHandbook();
+    const conv = await newConversation(u.agent);
+    t.llm.script = (messages, kind) =>
+      kind === 'stream' ? 'Employees get 25 days of leave【1】.' : defaultScript(messages);
+
+    const message = finalMessage((await ask(u.agent, conv, 'How much leave do employees get?')).events);
+    expect(message).toMatchObject({ status: 'answered', content: 'Employees get 25 days of leave[1].', notice: null });
+    expect(message.citations.map((c) => c.n)).toEqual([1]);
+  });
+
   it('answers small talk and an empty library without calling the model', async () => {
     const u = await signUp(app);
     const conv = await newConversation(u.agent);

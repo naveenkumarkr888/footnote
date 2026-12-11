@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MessageSquareDashed } from 'lucide-react';
 import {
   CITATION_MARKER_RE,
+  normalizeCitationMarkers,
   type CitationDTO,
   type ConversationDetailResponse,
   type ConversationDTO,
@@ -31,7 +32,9 @@ interface OpenSource {
 
 function citedIn(text: string, sources: CitationDTO[]): CitationDTO[] {
   const used = new Set<number>();
-  for (const m of text.matchAll(CITATION_MARKER_RE)) for (const n of m[1]!.split(',')) used.add(Number(n.trim()));
+  for (const m of normalizeCitationMarkers(text).matchAll(CITATION_MARKER_RE)) {
+    for (const n of m[1]!.split(',')) used.add(Number(n.trim()));
+  }
   return sources.filter((s) => used.has(s.n));
 }
 

@@ -1,4 +1,4 @@
-import { CITATION_MARKER_RE } from '@footnote/shared';
+import { CITATION_MARKER_RE, normalizeCitationMarkers } from '@footnote/shared';
 import { NO_ANSWER_SENTINEL } from '../ai/prompts';
 
 /**
@@ -54,11 +54,14 @@ export interface CitationCleanup {
   cited: number[];
 }
 
-/** Keep only markers that point at a real source; "[1, 3]" becomes "[1][3]". */
+/**
+ * Keep only markers that point at a real source; "[1, 3]" becomes "[1][3]".
+ * Other bracket styles some models use are rewritten as [n] first.
+ */
 export function cleanCitations(text: string, sourceCount: number): CitationCleanup {
   const cited: number[] = [];
   const marker = new RegExp(`(\\s*)${CITATION_MARKER_RE.source}`, 'g');
-  const cleaned = text.replace(marker, (_match, space: string, list: string) => {
+  const cleaned = normalizeCitationMarkers(text).replace(marker, (_match, space: string, list: string) => {
     const valid = list
       .split(',')
       .map((n) => Number.parseInt(n.trim(), 10))
@@ -71,7 +74,7 @@ export function cleanCitations(text: string, sourceCount: number): CitationClean
 }
 
 export function stripCitations(text: string): string {
-  return text.replace(new RegExp(`\\s*${CITATION_MARKER_RE.source}`, 'g'), '');
+  return normalizeCitationMarkers(text).replace(new RegExp(`\\s*${CITATION_MARKER_RE.source}`, 'g'), '');
 }
 
 /**

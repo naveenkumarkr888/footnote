@@ -111,3 +111,20 @@ export type ChatStreamEvent =
 
 /** Matches citation markers such as [1], [2, 3] or [4][5]. */
 export const CITATION_MARKER_RE = /\[(\d{1,3}(?:\s*,\s*\d{1,3})*)\]/g;
+
+// gpt-oss models often cite with fullwidth lenticular brackets instead (a
+// habit from their training format), sometimes with a dagger and a line
+// locator after the number. Built from char codes to keep this file ASCII:
+// U+3010 and U+3011 are the brackets, U+2020 the dagger.
+const OPEN = String.fromCharCode(0x3010);
+const CLOSE = String.fromCharCode(0x3011);
+const DAGGER = String.fromCharCode(0x2020);
+const FULLWIDTH_MARKER_RE = new RegExp(
+  `${OPEN}\\s*(\\d{1,3}(?:\\s*,\\s*\\d{1,3})*)\\s*(?:${DAGGER}[^${CLOSE}]*)?${CLOSE}`,
+  'g',
+);
+
+/** Rewrite other citation bracket styles as [n], the only form the rest of the app reads. */
+export function normalizeCitationMarkers(text: string): string {
+  return text.replace(FULLWIDTH_MARKER_RE, '[$1]');
+}
