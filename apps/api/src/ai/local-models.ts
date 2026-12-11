@@ -45,7 +45,18 @@ function profileFor(model: string): EmbeddingProfile {
   return { pooling: 'mean', queryPrefix: '', documentPrefix: '' };
 }
 
-const BATCH_SIZE = 16;
+/**
+ * The models run on the API's own machine, so memory is the constraint, not
+ * speed. Working memory grows with the batch, and ONNX Runtime's default CPU
+ * arena keeps the biggest batch's memory until the process exits. Measured on
+ * the production image with 2 CPUs, indexing 40 chunks of ~400 tokens and then
+ * reranking 24 passages for each of 7 questions:
+ *   batches of 16, arena on:   1.6 GB and still growing (killed at 1 GB)
+ *   batches of 4, arena off:   peak about 430 MB; indexing about 20% slower,
+ *                              questions just as fast
+ */
+const BATCH_SIZE = 4;
+const SESSION_OPTIONS = { enableCpuMemArena: false };
 
 export class LocalEmbedder implements Embedder {
   private extractor: Promise<FeatureExtractionPipeline> | null = null;
@@ -60,7 +71,10 @@ export class LocalEmbedder implements Embedder {
   }
 
   private load(): Promise<FeatureExtractionPipeline> {
-    this.extractor ??= pipeline('feature-extraction', this.model, { dtype: 'q8' }).catch((err: unknown) => {
+    this.extractor ??= pipeline('feature-extraction', this.model, {
+      dtype: 'q8',
+      session_options: SESSION_OPTIONS,
+    }).catch((err: unknown) => {
       this.extractor = null; // allow a retry on the next call
       throw err;
     }) as Promise<FeatureExtractionPipeline>;
@@ -109,7 +123,10 @@ export class LocalReranker implements Reranker {
   private load() {
     this.loaded ??= Promise.all([
       AutoTokenizer.from_pretrained(this.model),
-      AutoModelForSequenceClassification.from_pretrained(this.model, { dtype: 'q8' }),
+      AutoModelForSequenceClassification.from_pretrained(this.model, {
+        dtype: 'q8',
+        session_options: SESSION_OPTIONS,
+      }),
     ])
       .then(([tokenizer, model]) => ({ tokenizer, model }))
       .catch((err: unknown) => {
