@@ -1,0 +1,39 @@
+# dependencies
+node_modules/
+
+# builds
+dist/
+.next/
+out/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# local model cache (downloaded at build time / first run)
+.models/
+apps/api/models/
+
+# env & secrets: never commit real values
+.env
+.env.*
+!.env.example
+
+# logs & OS
+npm-debug.log*
+*.log
+.DS_Store
+Thumbs.db
+
+# editors
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# test artifacts
+coverage/
+apps/api/test/fixtures/generated/
+playwright-report/
+test-results/
+
+# the take-home brief itself is not part of the product
+ViralLens_Take-Home__Chat_With_Your_Documents.pdf

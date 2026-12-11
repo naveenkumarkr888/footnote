@@ -1,0 +1,14 @@
+{
+  "name": "@footnote/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Footnote web app (Next.js + Tailwind CSS).",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  }
+}

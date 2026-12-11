@@ -1,0 +1,16 @@
+{
+  "name": "@footnote/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "API contract shared by the Footnote API and web app: schemas, DTO types, SSE events.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}
