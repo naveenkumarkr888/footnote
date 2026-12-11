@@ -148,6 +148,10 @@ export async function handleAsk(ctx: AppContext, req: Request, res: Response): P
       emit: stream.send,
       partial,
     });
+    // The Groq SDK ends an aborted stream quietly instead of throwing, so a
+    // stop can arrive here looking like a finished answer. Keep what was
+    // written, marked as stopped, rather than verifying a fragment.
+    if (controller.signal.aborted) draft = stoppedDraft(partial);
   } catch (err) {
     if (controller.signal.aborted) {
       draft = stoppedDraft(partial);

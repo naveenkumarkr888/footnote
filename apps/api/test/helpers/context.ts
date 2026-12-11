@@ -51,5 +51,8 @@ export async function signUp(app: Express, password = 'correct-horse-battery') {
   const email = `user-${randomUUID()}@example.test`;
   const res = await agent.post('/auth/signup').set('Origin', ORIGIN).send({ email, password });
   if (res.status !== 201) throw new Error(`signup failed: ${res.status} ${JSON.stringify(res.body)}`);
-  return { agent, email, password, user: res.body.user as { id: string; email: string } };
+  // For tests that need a raw HTTP client (e.g. to disconnect mid-stream).
+  const setCookie = res.headers['set-cookie'] as unknown as string[] | undefined;
+  const cookie = setCookie?.[0]?.split(';')[0] ?? '';
+  return { agent, email, password, cookie, user: res.body.user as { id: string; email: string } };
 }

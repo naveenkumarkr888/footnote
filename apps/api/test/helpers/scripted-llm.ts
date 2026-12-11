@@ -17,6 +17,8 @@ export type ScriptFn = (messages: ChatMessage[], kind: 'complete' | 'stream', mo
 export class ScriptedLlm implements LlmClient {
   readonly calls: { kind: 'complete' | 'stream'; model: string; messages: ChatMessage[] }[] = [];
   script: ScriptFn;
+  /** Pause between streamed pieces, to give tests time to stop an answer. */
+  delayMs = 0;
 
   constructor(script?: ScriptFn) {
     this.script = script ?? defaultScript;
@@ -32,11 +34,19 @@ export class ScriptedLlm implements LlmClient {
     this.calls.push({ kind: 'stream', model, messages: opts.messages });
     const text = this.script(opts.messages, 'stream', model);
     const pieces = text.match(/.{1,12}/gs) ?? [];
+    const delayMs = this.delayMs;
     let resolveResult!: (r: CompletionResult) => void;
     const result = new Promise<CompletionResult>((r) => (resolveResult = r));
     async function* deltas() {
-      for (const p of pieces) yield p;
-      resolveResult({ text, model, usage: {} });
+      let sent = '';
+      for (const p of pieces) {
+        if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
+        // Like the real SDK: an aborted stream just ends, it doesn't throw.
+        if (opts.signal?.aborted) break;
+        sent += p;
+        yield p;
+      }
+      resolveResult({ text: sent, model, usage: {} });
     }
     return { deltas: deltas(), result };
   }

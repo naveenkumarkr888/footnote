@@ -1,3 +1,5 @@
+import type { Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Express } from 'express';
 import type { Agent } from 'supertest';
@@ -22,6 +24,7 @@ beforeAll(() => {
 afterAll(() => t.close());
 beforeEach(() => {
   t.llm.script = defaultScript;
+  t.llm.delayMs = 0;
 });
 
 const HANDBOOK = `# Employee Handbook
@@ -311,6 +314,49 @@ describe('chat', () => {
 
     const detail = await u.agent.get(`/conversations/${conv}`);
     expect(detail.body.messages.map((m: MessageDTO) => m.status)).toEqual(['complete', 'error']);
+  });
+
+  it('keeps a stopped answer as stopped when the client disconnects mid-stream', async () => {
+    const u = await userWithHandbook();
+    const conv = await newConversation(u.agent);
+    t.llm.delayMs = 40;
+
+    // A real socket, so the client can hang up halfway through the answer.
+    const server = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    try {
+      const { port } = server.address() as AddressInfo;
+      const controller = new AbortController();
+      const res = await fetch(`http://127.0.0.1:${port}/conversations/${conv}/messages`, {
+        method: 'POST',
+        headers: { origin: ORIGIN, cookie: u.cookie, 'content-type': 'application/json' },
+        body: JSON.stringify({ content: 'How many days of annual leave do employees get?' }),
+        signal: controller.signal,
+      });
+      const reader = res.body!.getReader();
+      const decoder = new TextDecoder();
+      let seen = '';
+      while (!seen.includes('"type":"delta"')) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        seen += decoder.decode(value, { stream: true });
+      }
+      controller.abort();
+
+      let saved: MessageDTO | undefined;
+      for (let i = 0; i < 50 && !saved; i++) {
+        await new Promise((r) => setTimeout(r, 100));
+        const detail = await u.agent.get(`/conversations/${conv}`);
+        const last = detail.body.messages.at(-1) as MessageDTO | undefined;
+        if (last?.role === 'assistant') saved = last;
+      }
+      expect(saved?.status).toBe('stopped');
+      expect(saved!.content.length).toBeGreaterThan(0);
+      expect(saved!.content.length).toBeLessThan('According to the document: '.length + 20);
+    } finally {
+      await new Promise((r) => server.close(r));
+    }
   });
 
   it('summarizes a document from passages spread across it', async () => {
