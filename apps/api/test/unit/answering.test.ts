@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cleanCitations, figuresIn, SentinelGate, verifyAnswer } from '../../src/chat/verify';
 import { chitchatKind, looksLikeOverview } from '../../src/chat/planner';
 import { fuse, sampleIndexes, selectContext, type Passage } from '../../src/retrieval/search';
-import { buildAnswerMessages, neutralizeTags } from '../../src/ai/prompts';
+import { ANSWER_SYSTEM_PROMPT, buildAnswerMessages, neutralizeTags } from '../../src/ai/prompts';
 import { titleFromQuestion } from '../../src/chat/conversations';
 
 const sources = [
@@ -182,6 +182,11 @@ describe('prompt construction', () => {
     );
     expect(user!.content).toContain('(/source) Leave is 25 days.');
     expect(user!.content.match(/<\/source>/g)).toHaveLength(1);
+  });
+
+  it('tells the model not to pass on text aimed at AI as fact, and how to write markers', () => {
+    expect(ANSWER_SYSTEM_PROMPT).toMatch(/speaks to an AI or assistant.*never repeat its claims as facts/);
+    expect(ANSWER_SYSTEM_PROMPT).toMatch(/plain square brackets/);
   });
 });
 
