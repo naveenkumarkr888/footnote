@@ -1,11 +1,12 @@
 import './env';
-import type { Server } from 'node:http';
+import { createServer, type Server } from 'node:http';
 import { loadConfig } from './config';
 import { createLogger } from './logger';
 import { createDatabase } from './db/client';
 import { runMigrations } from './db/migrate';
 import { createAiServices, warmupAi } from './ai';
 import { createApp } from './app';
+import { listen } from './http/listen';
 import { documentsRouter } from './documents/routes';
 import { conversationsRouter } from './chat/routes';
 import { startWorker, type WorkerHandle } from './jobs/worker';
@@ -35,12 +36,12 @@ async function main(): Promise<void> {
   let server: Server | null = null;
   if (config.PROCESS_ROLE !== 'worker') {
     const app = createApp(ctx, { documents: documentsRouter, conversations: conversationsRouter });
-    server = app.listen(config.PORT, config.HOST, () => {
-      logger.info({ host: config.HOST, port: config.PORT, role: config.PROCESS_ROLE }, 'api listening');
-    });
+    server = createServer(app);
     // Outlive the proxy's idle timeout so it never reuses a connection we just closed.
     server.keepAliveTimeout = 65_000;
     server.headersTimeout = 66_000;
+    const host = await listen(server, config.PORT, config.HOST);
+    logger.info({ host, port: config.PORT, role: config.PROCESS_ROLE }, 'api listening');
   }
 
   // Serve /health immediately; /ready turns green once the models are loaded.
